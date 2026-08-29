@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام تتبع المبيعات</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1117;
+    --bg2: #161922;
+    --bg3: #1e2333;
+    --bg4: #252b3d;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #e8eaf0;
+    --text2: #8b92a8;
+    --text3: #555e78;
+    --accent: #4f8ef7;
+    --accent2: #2563eb;
+    --green: #22c55e;
+    --green-bg: rgba(34,197,94,0.1);
+    --red: #ef4444;
+    --red-bg: rgba(239,68,68,0.1);
+    --amber: #f59e0b;
+    --amber-bg: rgba(245,158,11,0.1);
+    --purple: #a78bfa;
+    --purple-bg: rgba(167,139,250,0.1);
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* Layout */
+  .shell { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: 220px;
+    background: var(--bg2);
+    border-left: 1px solid var(--border);
+    padding: 1.5rem 0;
+    flex-shrink: 0;
+    position: fixed;
+    top: 0; right: 0; bottom: 0;
+    display: flex; flex-direction: column;
+  }
+
+  .logo {
+    padding: 0 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 1rem;
+  }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: var(--accent2);
+    border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; margin-bottom: 10px;
+  }
+  .logo h1 { font-size: 13px; font-weight: 600; color: var(--text); }
+  .logo p { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 1.25rem;
+    cursor: pointer;
+    color: var(--text2);
+    font-size: 13px;
+    border-right: 3px solid transparent;
+    transition: all .15s;
+    user-select: none;
+  }
+  .nav-item:hover { color: var(--text); background: var(--bg3); }
+  .nav-item.active {
+    color: var(--accent);
+    background: rgba(79,142,247,0.08);
+    border-right-color: var(--accent);
+  }
+  .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 1rem 1.25rem;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text3);
+  }
+
+  .main {
+    margin-right: 220px;
+    flex: 1;
+    padding: 2rem;
+    max-width: 1100px;
+  }
+
+  /* Header */
+  .page-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 1.75rem;
+  }
+  .page-title { font-size: 20px; font-weight: 600; }
+  .page-sub { font-size: 12px; color: var(--text3); margin-top: 3px; }
+  .header-badge {
+    font-size: 11px; padding: 4px 10px;
+    background: var(--green-bg); color: var(--green);
+    border-radius: 20px; font-weight: 500;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+  .card-title {
+    font-size: 13px; font-weight: 500;
+    color: var(--text2); margin-bottom: 1rem;
+    text-transform: uppercase; letter-spacing: .05em; font-size: 11px;
+  }
+
+  /* Metric cards */
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 1.25rem; }
+  .metric {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.25rem;
+  }
+  .metric-icon {
+    font-size: 20px; margin-bottom: 10px;
+    width: 38px; height: 38px;
+    border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .metric-val { font-size: 24px; font-weight: 600; line-height: 1; margin-bottom: 4px; }
+  .metric-lbl { font-size: 12px; color: var(--text3); }
+  .metric-sub { font-size: 11px; color: var(--text2); margin-top: 6px; }
+
+  /* Forms */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+  .form-label { font-size: 12px; color: var(--text2); margin-bottom: 6px; display: block; }
+  .form-hint { font-size: 11px; color: var(--text3); margin-bottom: 8px; }
+
+  textarea {
+    width: 100%; min-height: 140px;
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: var(--radius-sm); padding: 10px 12px;
+    color: var(--text); font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; resize: vertical; direction: ltr;
+    transition: border-color .15s;
+  }
+  textarea:focus { outline: none; border-color: var(--accent); }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 18px; border-radius: var(--radius-sm);
+    font-size: 13px; font-family: inherit;
+    cursor: pointer; border: none; transition: all .15s;
+    font-weight: 500;
+  }
+  .btn-primary {
+    background: var(--accent2); color: #fff;
+  }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-ghost {
+    background: var(--bg4); color: var(--text2);
+    border: 1px solid var(--border2);
+  }
+  .btn-ghost:hover { color: var(--text); background: var(--bg3); }
+  .btn-danger {
+    background: var(--red-bg); color: var(--red);
+    border: 1px solid rgba(239,68,68,0.2);
+  }
+
+  /* Tables */
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    font-size: 11px; font-weight: 500; color: var(--text3);
+    text-align: right; padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap; text-transform: uppercase; letter-spacing: .04em;
+  }
+  tbody td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    vertical-align: middle;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--bg3); }
+  .mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text2); }
+
+  /* Badges */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; padding: 3px 8px;
+    border-radius: 20px; font-weight: 500;
+  }
+  .badge-green { background: var(--green-bg); color: var(--green); }
+  .badge-red { background: var(--red-bg); color: var(--red); }
+  .badge-amber { background: var(--amber-bg); color: var(--amber); }
+  .badge-blue { background: rgba(79,142,247,0.1); color: var(--accent); }
+  .badge-purple { background: var(--purple-bg); color: var(--purple); }
+  .badge-gray { background: var(--bg4); color: var(--text2); }
+
+  /* Progress */
+  .prog-wrap { display: flex; align-items: center; gap: 8px; }
+  .prog-bar {
+    flex: 1; height: 5px;
+    background: var(--bg4); border-radius: 99px; overflow: hidden;
+  }
+  .prog-fill { height: 100%; border-radius: 99px; transition: width .5s; }
+  .prog-label { font-size: 11px; color: var(--text2); min-width: 32px; text-align: left; }
+
+  /* Employee cards */
+  .emp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .emp-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.25rem;
+    transition: border-color .2s;
+  }
+  .emp-card:hover { border-color: var(--border2); }
+  .emp-head { display: flex; align-items: center; gap: 12px; margin-bottom: 1rem; }
+  .avatar {
+    width: 42px; height: 42px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 600; flex-shrink: 0;
+  }
+  .emp-name { font-weight: 600; font-size: 15px; }
+  .emp-rank { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .emp-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .stat-box {
+    background: var(--bg3); border-radius: var(--radius-sm);
+    padding: 8px 10px;
+  }
+  .stat-val { font-size: 18px; font-weight: 600; line-height: 1; margin-bottom: 2px; }
+  .stat-lbl { font-size: 11px; color: var(--text3); }
+  .emp-total {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-top: 10px; border-top: 1px solid var(--border);
+    font-size: 13px; color: var(--text2);
+  }
+  .emp-total strong { font-size: 16px; color: var(--green); }
+
+  /* Alert */
+  .alert {
+    padding: 10px 14px; border-radius: var(--radius-sm);
+    font-size: 13px; margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .alert-success { background: var(--green-bg); color: var(--green); border: 1px solid rgba(34,197,94,0.2); }
+  .alert-danger { background: var(--red-bg); color: var(--red); border: 1px solid rgba(239,68,68,0.2); }
+
+  /* Section */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* Divider */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 1rem 0; }
+
+  /* Rank badge */
+  .rank-num {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--bg4); display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600; color: var(--text2); flex-shrink: 0;
+  }
+  .rank-1 { background: rgba(245,158,11,0.15); color: var(--amber); }
+  .rank-2 { background: rgba(148,163,184,0.1); color: #94a3b8; }
+  .rank-3 { background: rgba(180,120,60,0.1); color: #b47c3c; }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .sidebar { width: 180px; }
+    .main { margin-right: 180px; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 680px) {
+    .shell { flex-direction: column; }
+    .sidebar { position: static; width: 100%; flex-direction: row; overflow-x: auto; }
+    .main { margin-right: 0; padding: 1rem; }
+    .metrics { grid-template-columns: repeat(2,1fr); }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+
+  .empty-state {
+    text-align: center; padding: 3rem 1rem;
+    color: var(--text3); font-size: 13px;
+  }
+  .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+
+  /* tooltip-like info */
+  .info-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 0; border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .info-row:last-child { border-bottom: none; }
+  .info-key { color: var(--text2); }
+  .info-val { font-weight: 500; }
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">📊</div>
+      <h1>Sales Tracker</h1>
+      <p>نظام تتبع المبيعات</p>
+    </div>
+
+    <div class="nav-item active" onclick="gotoPage('input')">
+      <span class="nav-icon">📥</span> إدخال البيانات
+    </div>
+    <div class="nav-item" onclick="gotoPage('dashboard')">
+      <span class="nav-icon">📈</span> لوحة التحكم
+    </div>
+    <div class="nav-item" onclick="gotoPage('employees')">
+      <span class="nav-icon">👥</span> أداء الموظفين
+    </div>
+    <div class="nav-item" onclick="gotoPage('phones')">
+      <span class="nav-icon">📋</span> تفاصيل الأرقام
+    </div>
+
+    <div class="sidebar-footer">
+      v1.0 — نظام تتبع المبيعات
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <main class="main">
+
+    <!-- ===== INPUT PAGE ===== -->
+    <section id="page-input" class="section active">
+      <div class="page-header">
+        <div>
+          <div class="page-title">إدخال البيانات</div>
+          <div class="page-sub">أدخل بيانات الموظفين والمبيعات والمكالمات ثم اضغط تحليل</div>
+        </div>
+      </div>
+
+      <div id="input-alert"></div>
+
+      <div class="grid-2" style="margin-bottom:1rem">
+        <div class="card">
+          <div class="card-title">📞 سجل المكالمات</div>
+          <div class="form-hint">كل سطر: اسم_الموظف [مسافة/tab] رقم_الهاتف</div>
+          <textarea id="calls-list">ahmed	1234567898
+ahmed	1234567899
+ahmed	1234567900
+ahmed	1234567901
+ahmed	1234567902
+ahmed	1234567903
+mohamed	1234567904
+mohamed	1234567905
+mohamed	1234567906
+ibrahem	1234567907
+ibrahem	1234567908
+ibrahem	1234567909</textarea>
+        </div>
+
+        <div class="card">
+          <div class="card-title">💰 المبيعات الناجحة</div>
+          <div class="form-hint">كل سطر: رقم_الهاتف [مسافة/tab] قيمة_البيع</div>
+          <textarea id="sales-list">1234567902	340
+1234567903	222
+1234567905	200
+1234567906	344
+1234567907	22</textarea>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-primary" onclick="analyze()">🔍 تحليل البيانات</button>
+        <button class="btn btn-ghost" onclick="clearAll()">🗑 مسح الكل</button>
+      </div>
+    </section>
+
+    <!-- ===== DASHBOARD PAGE ===== -->
+    <section id="page-dashboard" class="section">
+      <div class="page-header">
+        <div>
+          <div class="page-title">لوحة التحكم</div>
+          <div class="page-sub">ملخص شامل لأداء الفريق والمبيعات</div>
+        </div>
+        <span class="header-badge" id="dash-date">—</span>
+      </div>
+
+      <div class="metrics" id="dash-metrics">
+        <div class="metric"><div class="metric-icon" style="background:rgba(79,142,247,0.12)">📋</div><div class="metric-val">—</div><div class="metric-lbl">إجمالي الأرقام</div></div>
+        <div class="metric"><div class="metric-icon" style="background:rgba(34,197,94,0.12)">📞</div><div class="metric-val">—</div><div class="metric-lbl">مكالمات منجزة</div></div>
+        <div class="metric"><div class="metric-icon" style="background:rgba(245,158,11,0.12)">🎯</div><div class="metric-val">—</div><div class="metric-lbl">صفقات ناجحة</div></div>
+        <div class="metric"><div class="metric-icon" style="background:rgba(167,139,250,0.12)">💵</div><div class="metric-val">—</div><div class="metric-lbl">إجمالي المبيعات</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📊 ملخص أداء الموظفين</div>
+        <div class="tbl-wrap">
+          <table id="dash-table">
+            <thead><tr>
+              <th>#</th>
+              <th>الموظف</th>
+              <th>الأرقام المخصصة</th>
+              <th>تم الاتصال</th>
+              <th>مبيعات ناجحة</th>
+              <th>إجمالي المبيعات</th>
+              <th>معدل التحويل</th>
+              <th>الأداء</th>
+            </tr></thead>
+            <tbody id="dash-body">
+              <tr><td colspan="8"><div class="empty-state"><div class="icon">📊</div>أدخل البيانات وقم بالتحليل أولاً</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== EMPLOYEES PAGE ===== -->
+    <section id="page-employees" class="section">
+      <div class="page-header">
+        <div>
+          <div class="page-title">أداء الموظفين</div>
+          <div class="page-sub">تفاصيل أداء كل موظف مع ترتيب تنافسي</div>
+        </div>
+      </div>
+      <div class="emp-grid" id="emp-cards">
+        <div style="grid-column:1/-1"><div class="empty-state"><div class="icon">👥</div>لا توجد بيانات بعد — قم بتحليل البيانات أولاً</div></div>
+      </div>
+    </section>
+
+    <!-- ===== PHONES PAGE ===== -->
+    <section id="page-phones" class="section">
+      <div class="page-header">
+        <div>
+          <div class="page-title">تفاصيل الأرقام</div>
+          <div class="page-sub">حالة كل رقم هاتف — الاتصال والبيع</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input type="text" id="phone-search" placeholder="🔍 بحث..." oninput="filterPhones()"
+            style="padding:7px 12px;border-radius:var(--radius-sm);border:1px solid var(--border2);background:var(--bg3);color:var(--text);font-family:inherit;font-size:13px;width:200px;direction:rtl">
+          <select id="phone-filter" onchange="filterPhones()"
+            style="padding:7px 12px;border-radius:var(--radius-sm);border:1px solid var(--border2);background:var(--bg3);color:var(--text);font-family:inherit;font-size:13px">
+            <option value="all">الكل</option>
+            <option value="called">تم الاتصال</option>
+            <option value="not-called">لم يُتصل</option>
+            <option value="sold">تمت البيعة</option>
+            <option value="not-sold">لم تتم البيعة</option>
+          </select>
+        </div>
+      </div>
+      <div class="card">
+        <div class="tbl-wrap">
+          <table id="phones-table">
+            <thead><tr>
+              <th>رقم الهاتف</th>
+              <th>الموظف المسؤول</th>
+              <th>تم الاتصال</th>
+              <th>تمت المبيعة</th>
+              <th>قيمة البيع</th>
+              <th>الحالة</th>
+            </tr></thead>
+            <tbody id="phones-body">
+              <tr><td colspan="6"><div class="empty-state"><div class="icon">📋</div>لا توجد بيانات بعد</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+// ───────────────────────────────────────────────────────
+// State
+// ───────────────────────────────────────────────────────
+let state = { empStats: [], phoneRows: [] };
+
+// ───────────────────────────────────────────────────────
+// Navigation
+// ───────────────────────────────────────────────────────
+function gotoPage(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  const items = document.querySelectorAll('.nav-item');
+  const idx = { input: 0, dashboard: 1, employees: 2, phones: 3 };
+  items[idx[name]].classList.add('active');
+}
+
+// ───────────────────────────────────────────────────────
+// Parse helpers
+// ───────────────────────────────────────────────────────
+function parseEmployees() {
+  const lines = document.getElementById('calls-list').value.trim().split('\n');
+  const map = {};
+  lines.forEach(l => {
+    const parts = l.trim().split(/[\t ]+/);
+    if (parts.length >= 2) {
+      const name = parts[0].trim().toLowerCase();
+      const phone = parts[1].trim();
+      if (!map[name]) map[name] = [];
+      if (!map[name].includes(phone)) map[name].push(phone);
+    }
+  });
+  return map;
+}
+
+function parseSales() {
+  const lines = document.getElementById('sales-list').value.trim().split('\n');
+  const map = {};
+  lines.forEach(l => {
+    const parts = l.trim().split(/[\t ]+/);
+    if (parts.length >= 2) {
+      const phone = parts[0].trim();
+      const val = parseFloat(parts[1]) || 0;
+      map[phone] = (map[phone] || 0) + val;
+    }
+  });
+  return map;
+}
+
+function parseCalls() {
+  const lines = document.getElementById('calls-list').value.trim().split('\n');
+  const map = {};
+  lines.forEach(l => {
+    const parts = l.trim().split(/[\t ]+/);
+    if (parts.length >= 2) {
+      const emp = parts[0].trim().toLowerCase();
+      const phone = parts[1].trim();
+      if (!map[emp]) map[emp] = new Set();
+      map[emp].add(phone);
+    } else if (parts.length === 1 && parts[0]) {
+      if (!map['__all__']) map['__all__'] = new Set();
+      map['__all__'].add(parts[0].trim());
+    }
+  });
+  return map;
+}
+
+// ───────────────────────────────────────────────────────
+// Analyze
+// ───────────────────────────────────────────────────────
+function analyze() {
+  const empMap = parseEmployees();
+  const salesMap = parseSales();
+  const callsMap = parseCalls();
+
+  if (Object.keys(empMap).length === 0) {
+    showAlert('input-alert', 'danger', 'خطأ: لا توجد بيانات موظفين صحيحة.');
+    return;
+  }
+
+  const empStats = [];
+  Object.entries(empMap).forEach(([name, phones]) => {
+    const myCalls = callsMap[name] || new Set();
+    const allCalls = callsMap['__all__'] || new Set();
+    let calledCount = 0, saleCount = 0, saleTotal = 0;
+    phones.forEach(p => {
+      if (myCalls.has(p) || allCalls.has(p)) calledCount++;
+      if (salesMap[p]) { saleCount++; saleTotal += salesMap[p]; }
+    });
+    const convRate = calledCount > 0 ? Math.round(saleCount / calledCount * 100) : 0;
+    empStats.push({ name, phones, calledCount, saleCount, saleTotal, convRate });
+  });
+  empStats.sort((a, b) => b.saleTotal - a.saleTotal);
+
+  // Phone rows
+  const phoneRows = [];
+  Object.entries(empMap).forEach(([name, phones]) => {
+    const myCalls = callsMap[name] || new Set();
+    const allCalls = callsMap['__all__'] || new Set();
+    phones.forEach(p => {
+      const called = myCalls.has(p) || allCalls.has(p);
+      const sold = !!salesMap[p];
+      phoneRows.push({ phone: p, emp: name, called, sold, saleVal: salesMap[p] || 0 });
+    });
+  });
+
+  state.empStats = empStats;
+  state.phoneRows = phoneRows;
+
+  // Show alert
+  showAlert('input-alert', 'success', `✅ تم تحليل ${empStats.length} موظف و ${phoneRows.length} رقم هاتف بنجاح.`);
+
+  renderDashboard(empStats, phoneRows);
+  renderEmployees(empStats);
+  renderPhones(phoneRows);
+
+  setTimeout(() => gotoPage('dashboard'), 600);
+}
+
+function clearAll() {
+  if (!confirm('هل تريد مسح جميع البيانات؟')) return;
+  document.getElementById('emp-list').value = '';
+  document.getElementById('sales-list').value = '';
+  document.getElementById('calls-list').value = '';
+  document.getElementById('input-alert').innerHTML = '';
+}
+
+// ───────────────────────────────────────────────────────
+// Render Dashboard
+// ───────────────────────────────────────────────────────
+function renderDashboard(empStats, phoneRows) {
+  const totalPhones = phoneRows.length;
+  const totalCalled = phoneRows.filter(r => r.called).length;
+  const totalSold = phoneRows.filter(r => r.sold).length;
+  const totalRevenue = empStats.reduce((s, e) => s + e.saleTotal, 0);
+  const overallConv = totalCalled > 0 ? Math.round(totalSold / totalCalled * 100) : 0;
+
+  document.getElementById('dash-date').textContent = new Date().toLocaleDateString('ar-EG', { dateStyle: 'medium' });
+
+  document.getElementById('dash-metrics').innerHTML = `
+    <div class="metric">
+      <div class="metric-icon" style="background:rgba(79,142,247,0.12)">📋</div>
+      <div class="metric-val">${totalPhones}</div>
+      <div class="metric-lbl">إجمالي الأرقام</div>
+      <div class="metric-sub">${empStats.length} موظفين</div>
+    </div>
+    <div class="metric">
+      <div class="metric-icon" style="background:rgba(34,197,94,0.12)">📞</div>
+      <div class="metric-val">${totalCalled}</div>
+      <div class="metric-lbl">مكالمات منجزة</div>
+      <div class="metric-sub">${Math.round(totalCalled/totalPhones*100)||0}% من الإجمالي</div>
+    </div>
+    <div class="metric">
+      <div class="metric-icon" style="background:rgba(245,158,11,0.12)">🎯</div>
+      <div class="metric-val">${totalSold}</div>
+      <div class="metric-lbl">صفقات ناجحة</div>
+      <div class="metric-sub">${overallConv}% معدل تحويل</div>
+    </div>
+    <div class="metric">
+      <div class="metric-icon" style="background:rgba(167,139,250,0.12)">💵</div>
+      <div class="metric-val">${totalRevenue.toLocaleString()}</div>
+      <div class="metric-lbl">إجمالي المبيعات</div>
+      <div class="metric-sub">من ${totalSold} صفقة</div>
+    </div>
+  `;
+
+  const maxSales = Math.max(...empStats.map(e => e.saleTotal), 1);
+  let rows = '';
+  empStats.forEach((e, i) => {
+    const assignRate = Math.round(e.calledCount / e.phones.length * 100) || 0;
+    const pct = Math.round(e.saleTotal / maxSales * 100);
+    rows += `<tr>
+      <td><span class="rank-num rank-${i+1}">${i+1}</span></td>
+      <td style="font-weight:500">${capitalize(e.name)}</td>
+      <td><span class="badge badge-gray">${e.phones.length}</span></td>
+      <td>
+        ${e.calledCount}
+        <span style="font-size:11px;color:var(--text3)">(${assignRate}%)</span>
+      </td>
+      <td><span class="badge badge-green">✓ ${e.saleCount}</span></td>
+      <td>
+        <div class="prog-wrap">
+          <div class="prog-bar"><div class="prog-fill" style="width:${pct}%;background:var(--green)"></div></div>
+          <span class="prog-label">${e.saleTotal.toLocaleString()}</span>
+        </div>
+      </td>
+      <td>
+        <div class="prog-wrap">
+          <div class="prog-bar"><div class="prog-fill" style="width:${e.convRate}%;background:${convColor(e.convRate)}"></div></div>
+          <span class="prog-label">${e.convRate}%</span>
+        </div>
+      </td>
+      <td>${perfBadge(e.convRate)}</td>
+    </tr>`;
+  });
+  document.getElementById('dash-body').innerHTML = rows;
+}
+
+// ───────────────────────────────────────────────────────
+// Render Employees
+// ───────────────────────────────────────────────────────
+function renderEmployees(empStats) {
+  const colors = [
+    { bg: 'rgba(79,142,247,0.18)', color: '#4f8ef7' },
+    { bg: 'rgba(34,197,94,0.18)', color: '#22c55e' },
+    { bg: 'rgba(167,139,250,0.18)', color: '#a78bfa' },
+    { bg: 'rgba(245,158,11,0.18)', color: '#f59e0b' },
+    { bg: 'rgba(239,68,68,0.18)', color: '#ef4444' },
+    { bg: 'rgba(20,184,166,0.18)', color: '#14b8a6' },
+  ];
+
+  let html = '';
+  empStats.forEach((e, i) => {
+    const c = colors[i % colors.length];
+    const assignRate = Math.round(e.calledCount / e.phones.length * 100) || 0;
+    html += `
+    <div class="emp-card">
+      <div class="emp-head">
+        <div class="avatar" style="background:${c.bg};color:${c.color}">${getInitials(e.name)}</div>
+        <div>
+          <div class="emp-name">${capitalize(e.name)}</div>
+          <div class="emp-rank">المرتبة #${i+1} ${perfBadge(e.convRate)}</div>
+        </div>
+      </div>
+      <div class="emp-stats">
+        <div class="stat-box">
+          <div class="stat-val" style="color:var(--accent)">${e.phones.length}</div>
+          <div class="stat-lbl">أرقام مخصصة</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" style="color:var(--green)">${e.calledCount}</div>
+          <div class="stat-lbl">مكالمات منجزة</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" style="color:var(--amber)">${e.saleCount}</div>
+          <div class="stat-lbl">صفقات ناجحة</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" style="color:${convColor(e.convRate)}">${e.convRate}%</div>
+          <div class="stat-lbl">معدل التحويل</div>
+        </div>
+      </div>
+      <div style="margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-bottom:4px">
+          <span>تغطية الاتصال</span><span>${assignRate}%</span>
+        </div>
+        <div class="prog-bar" style="height:6px">
+          <div class="prog-fill" style="width:${assignRate}%;background:var(--accent)"></div>
+        </div>
+      </div>
+      <div style="margin-bottom:8px">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-bottom:4px">
+          <span>معدل التحويل</span><span>${e.convRate}%</span>
+        </div>
+        <div class="prog-bar" style="height:6px">
+          <div class="prog-fill" style="width:${Math.min(e.convRate,100)}%;background:${convColor(e.convRate)}"></div>
+        </div>
+      </div>
+      <div class="emp-total">
+        <span>إجمالي المبيعات</span>
+        <strong>${e.saleTotal.toLocaleString()}</strong>
+      </div>
+    </div>`;
+  });
+
+  document.getElementById('emp-cards').innerHTML = html;
+}
+
+// ───────────────────────────────────────────────────────
+// Render Phones
+// ───────────────────────────────────────────────────────
+function renderPhones(rows) {
+  state.phoneRows = rows;
+  filterPhones();
+}
+
+function filterPhones() {
+  const q = (document.getElementById('phone-search').value || '').toLowerCase();
+  const f = document.getElementById('phone-filter').value;
+  let rows = state.phoneRows;
+
+  if (f === 'called') rows = rows.filter(r => r.called);
+  if (f === 'not-called') rows = rows.filter(r => !r.called);
+  if (f === 'sold') rows = rows.filter(r => r.sold);
+  if (f === 'not-sold') rows = rows.filter(r => !r.sold);
+  if (q) rows = rows.filter(r => r.phone.includes(q) || r.emp.includes(q));
+
+  let html = '';
+  rows.forEach(r => {
+    let status = '';
+    if (r.called && r.sold) status = '<span class="badge badge-green">✓ اتصال + بيعة</span>';
+    else if (r.called && !r.sold) status = '<span class="badge badge-blue">📞 اتصل فقط</span>';
+    else if (!r.called && r.sold) status = '<span class="badge badge-amber">💰 بيعة بدون اتصال</span>';
+    else status = '<span class="badge badge-gray">— لم يُتصل</span>';
+
+    html += `<tr>
+      <td class="mono">${r.phone}</td>
+      <td>${capitalize(r.emp)}</td>
+      <td>${r.called ? '<span class="badge badge-green">✓ نعم</span>' : '<span class="badge badge-red">✗ لا</span>'}</td>
+      <td>${r.sold ? '<span class="badge badge-green">✓ نعم</span>' : '<span class="badge badge-gray">— لا</span>'}</td>
+      <td>${r.sold ? '<span style="color:var(--green);font-weight:500">' + r.saleVal.toLocaleString() + '</span>' : '—'}</td>
+      <td>${status}</td>
+    </tr>`;
+  });
+
+  document.getElementById('phones-body').innerHTML = html ||
+    '<tr><td colspan="6"><div class="empty-state"><div class="icon">🔍</div>لا توجد نتائج مطابقة</div></td></tr>';
+}
+
+// ───────────────────────────────────────────────────────
+// Helpers
+// ───────────────────────────────────────────────────────
+function perfBadge(rate) {
+  if (rate >= 70) return '<span class="badge badge-green">ممتاز</span>';
+  if (rate >= 40) return '<span class="badge badge-blue">جيد</span>';
+  if (rate >= 20) return '<span class="badge badge-amber">متوسط</span>';
+  return '<span class="badge badge-red">يحتاج تحسين</span>';
+}
+
+function convColor(rate) {
+  if (rate >= 70) return 'var(--green)';
+  if (rate >= 40) return 'var(--accent)';
+  if (rate >= 20) return 'var(--amber)';
+  return 'var(--red)';
+}
+
+function getInitials(name) {
+  return name.split(/\s+/).map(w => w[0] || '').join('').toUpperCase().slice(0, 2);
+}
+
+function capitalize(str) {
+  return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
+function showAlert(id, type, msg) {
+  document.getElementById(id).innerHTML =
+    `<div class="alert alert-${type === 'success' ? 'success' : 'danger'}">${msg}</div>`;
+  setTimeout(() => { document.getElementById(id).innerHTML = ''; }, 4000);
+}
+</script>
+</body>
+</html>
